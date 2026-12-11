@@ -49,6 +49,13 @@ K_CANDIDATES = list(range(2, 9))
 DEFAULT_K = 4
 
 # ---------- Helper format Indonesia (titik ribuan) ----------
+
+def df_to_excel_bytes(df):
+    """Konversi DataFrame ke bytes file Excel (.xlsx) untuk st.download_button."""
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        df.to_excel(writer, index=False, sheet_name="Data")
+    return buf.getvalue()
 def fmt_rp(x):
     """Format Rupiah Indonesia: Rp 1.234.567 (titik, tanpa desimal)."""
     try:
@@ -1191,8 +1198,8 @@ elif MENU == "2️⃣ Preprocessing & Fitur":
             """)
         st.markdown("### ⬇️ Unduh Hasil Preprocessing (Luaran UTS)")
         d1, d2, d3 = st.columns(3)
-        d1.download_button("⬇️ Data_Clean.csv", df.to_csv(index=False).encode('utf-8'), "Data_Clean.csv", "text/csv", use_container_width=True)
-        d2.download_button("⬇️ RFM.csv", rfm.to_csv(index=False).encode('utf-8'), "RFM.csv", "text/csv", use_container_width=True)
+        d1.download_button("?? Data_Clean.xlsx", df_to_excel_bytes(df), "Data_Clean.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+        d2.download_button("?? RFM.xlsx", df_to_excel_bytes(rfm), "RFM.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
         d3.download_button("⬇️ Dokumentasi perubahan (txt)",
             f"Baris awal: {rows_before}\nBaris bersih: {len(df)}\nDihapus: {rows_before-len(df)}\nDuplikat awal: {audit['duplikat_awal']}\nMissing awal: {audit['missing_awal']}\nSnapshot: {snapshot_date.date()}\nBatas IQR: {audit['batas_iqr']}\n".encode('utf-8'),
             "dokumentasi_preprocessing.txt", "text/plain", use_container_width=True)
@@ -1258,7 +1265,7 @@ elif MENU == "3️⃣ Apriori — Pola Belanja":
                 disp = disp[mask]
                 st.caption(f"📝 Ditemukan {len(disp)} aturan mengandung '{q}'.")
             st.dataframe(disp[['antecedents', 'consequents', 'support', 'confidence', 'lift']].head(10).style.format({'support': '{:.4f}', 'confidence': '{:.4f}', 'lift': '{:.2f}'}), use_container_width=True)
-            st.download_button("⬇️ Unduh semua rules (CSV)", disp.to_csv(index=False).encode('utf-8'), "association_rules.csv", "text/csv")
+            st.download_button("?? Unduh semua rules (Excel)", df_to_excel_bytes(disp), "association_rules.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
         with st.container(border=True):
             st.markdown("### 📊 Visualisasi Apriori (Soal 5g — pilih salah satu)")
@@ -1384,7 +1391,7 @@ elif MENU == "4️⃣ K-Means — Segmentasi":
         st.markdown("### 📋 Profil Setiap Klaster (Soal 8a — R/F rata-rata + median + jumlah)")
         st.caption("📝 Catatan: R_mean kecil = baru belanja (bagus). F/M besar = sering & besar (bagus). Label otomatis di bawah DIVERIFIKASI dari angka profil — bukan asal tempel.")
         st.dataframe(profile.style.format({'R_mean': '{:.1f}', 'F_mean': '{:.2f}', 'M_mean': lambda x: fmt_id(x), 'R_med': '{:.1f}', 'F_med': '{:.2f}', 'M_med': lambda x: fmt_id(x)}), use_container_width=True)
-        st.download_button("⬇️ Unduh profil klaster (CSV)", profile.to_csv(index=False).encode('utf-8'), "cluster_profile.csv", "text/csv")
+        st.download_button("?? Unduh profil klaster (Excel)", df_to_excel_bytes(profile), "cluster_profile.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         st.markdown("### 🏷️ Interpretasi + Strategi per Segmen (Soal 8b–8d)")
         strat = {'Loyal Customers': '👑 Membership premium + poin + early-access produk baru. Tujuan: pertahankan & upsell.',
                  'Churn Risk': '📲 Reaktivasi WA/email + voucher “kami rindu Anda” + survei alasan pergi. Tujuan: tarik kembali.',
@@ -1608,14 +1615,14 @@ elif MENU == "6️⃣ Rekomendasi & Laporan":
     - [ ] **Presentasi manajemen** — 5 slide: masalah → temuan → segmen → bundling → rencana.
         """)
         c1, c2, c3, c4 = st.columns(4)
-        c1.download_button("⬇️ Data_Clean", df.to_csv(index=False).encode('utf-8'), "Data_Clean.csv", "text/csv", use_container_width=True)
-        c2.download_button("⬇️ RFM + Segmen", rfm_seg_r.to_csv(index=False).encode('utf-8'), "RFM_segmen.csv", "text/csv", use_container_width=True)
+        c1.download_button("?? Data_Clean.xlsx", df_to_excel_bytes(df), "Data_Clean.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+        c2.download_button("?? RFM + Segmen.xlsx", df_to_excel_bytes(rfm_seg_r), "RFM_segmen.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
         if len(rules_r):
             dd = rules_r.copy()
             dd['antecedents'] = dd['antecedents'].apply(lambda x: ', '.join(sorted(list(x))))
             dd['consequents'] = dd['consequents'].apply(lambda x: ', '.join(sorted(list(x))))
-            c3.download_button("⬇️ Rules", dd.to_csv(index=False).encode('utf-8'), "association_rules.csv", "text/csv", use_container_width=True)
-        c4.download_button("⬇️ Profil Klaster", profile_r.to_csv(index=False).encode('utf-8'), "cluster_profile.csv", "text/csv", use_container_width=True)
+            c3.download_button("?? Rules.xlsx", df_to_excel_bytes(dd), "association_rules.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+        c4.download_button("?? Profil Klaster.xlsx", df_to_excel_bytes(profile_r), "cluster_profile.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
         st.caption("📝 Catatan: keempat file di atas + screenshot dashboard + laporan = paket pengumpulan lengkap (Bagian E soal).")
 
 # ============================================================
